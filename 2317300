@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股票質押計算機</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 使用思源黑體，以提供更好的中文字體顯示 */
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-lg space-y-6">
+
+        <!-- 主頁面: 選擇按鈕 -->
+        <div id="main-menu" class="text-center space-y-6">
+            <h1 class="text-3xl font-bold text-gray-800">股票質押計算</h1>
+            <p class="text-gray-600">請選擇您想要使用的功能：</p>
+            <button id="show-maintenance-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 ease-in-out">
+                計算維持率
+            </button>
+            <button id="show-refund-btn" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 ease-in-out">
+                可退還股票張數
+            </button>
+        </div>
+
+        <!-- 1. 計算維持率功能區塊 -->
+        <div id="maintenance-calculator" class="hidden space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">計算維持率</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="stock-code" class="block text-sm font-medium text-gray-700">個股代號</label>
+                    <input type="text" id="stock-code" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 2330">
+                </div>
+                <div>
+                    <label for="stock-price" class="block text-sm font-medium text-gray-700">前一日收盤價 (新台幣)</label>
+                    <input type="number" id="stock-price" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 800" min="0">
+                </div>
+                <div>
+                    <label for="pledged-shares" class="block text-sm font-medium text-gray-700">質押張數</label>
+                    <input type="number" id="pledged-shares" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 10" min="0">
+                </div>
+                <div>
+                    <label for="loan-amount" class="block text-sm font-medium text-gray-700">借款金額 (新台幣)</label>
+                    <input type="number" id="loan-amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 1000000" min="0">
+                </div>
+                <div>
+                    <label for="estimated-interest" class="block text-sm font-medium text-gray-700">預計利息 (新台幣)</label>
+                    <input type="number" id="estimated-interest" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 20000" min="0">
+                </div>
+                <div>
+                    <label for="liquidation-ratio" class="block text-sm font-medium text-gray-700">斷頭維持率 (%)</label>
+                    <input type="number" id="liquidation-ratio" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 130" min="0">
+                </div>
+                
+                <button id="calculate-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 ease-in-out">
+                    計算
+                </button>
+            </div>
+
+            <!-- 計算結果區塊 -->
+            <div id="maintenance-results" class="hidden bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">計算結果</h3>
+                <p class="text-gray-700">您輸入的收盤價: <span id="current-price-output" class="font-bold"></span> 元</p>
+                <p class="text-gray-700">總借款成本 (含利息): <span id="total-loan-cost-output" class="font-bold text-lg text-gray-600"></span> 元</p>
+                <p class="text-gray-700">目前維持率: <span id="maintenance-ratio-output" class="font-bold text-lg text-blue-600"></span></p>
+                <p class="text-gray-700">斷頭股價: <span id="liquidation-price-output" class="font-bold text-lg text-red-600"></span> 元</p>
+                <p class="text-gray-700">維持率168%時的股價: <span id="price-at-168-output" class="font-bold text-lg text-green-600"></span> 元</p>
+            </div>
+
+            <button id="back-from-maintenance-btn" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 ease-in-out">
+                返回
+            </button>
+        </div>
+
+        <!-- 2. 可退還股票張數功能區塊 -->
+        <div id="refund-calculator" class="hidden space-y-6">
+            <h2 class="text-2xl font-bold text-gray-800 text-center">可退還股票張數</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="refund-stock-code" class="block text-sm font-medium text-gray-700">個股代號</label>
+                    <input type="text" id="refund-stock-code" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 2330">
+                </div>
+                <div>
+                    <label for="refund-stock-price" class="block text-sm font-medium text-gray-700">前一日收盤價 (新台幣)</label>
+                    <input type="number" id="refund-stock-price" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 800" min="0">
+                </div>
+                <div>
+                    <label for="refund-pledged-shares" class="block text-sm font-medium text-gray-700">質押張數</label>
+                    <input type="number" id="refund-pledged-shares" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 10" min="0">
+                </div>
+                <div>
+                    <label for="current-loan-amount" class="block text-sm font-medium text-gray-700">目前借款金額 (新台幣)</label>
+                    <input type="number" id="current-loan-amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 1000000" min="0">
+                </div>
+                <div>
+                    <label for="refund-estimated-interest" class="block text-sm font-medium text-gray-700">預計利息 (新台幣)</label>
+                    <input type="number" id="refund-estimated-interest" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 20000" min="0">
+                </div>
+                <div>
+                    <label for="desired-repayment-amount" class="block text-sm font-medium text-gray-700">想要還款金額 (新台幣)</label>
+                    <input type="number" id="desired-repayment-amount" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 100000" min="0">
+                </div>
+                <div>
+                    <label for="refund-liquidation-ratio" class="block text-sm font-medium text-gray-700">斷頭維持率 (%)</label>
+                    <input type="number" id="refund-liquidation-ratio" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring focus:ring-blue-500 focus:ring-opacity-50 p-2 border" placeholder="例如: 130" min="0">
+                </div>
+                
+                <button id="calculate-refund-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 ease-in-out">
+                    計算
+                </button>
+            </div>
+
+            <!-- 計算結果區塊 -->
+            <div id="refund-results" class="hidden bg-gray-50 p-4 rounded-lg border border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">計算結果</h3>
+                <p class="text-gray-700">您輸入的收盤價: <span id="refund-current-price-output" class="font-bold"></span> 元</p>
+                <p class="text-gray-700">總借款成本 (含利息): <span id="refund-total-loan-cost-output" class="font-bold text-lg text-gray-600"></span> 元</p>
+                <p class="text-gray-700">目前維持率: <span id="refund-maintenance-ratio-output" class="font-bold text-lg text-blue-600"></span></p>
+                <p class="text-gray-700">斷頭股價: <span id="refund-liquidation-price-output" class="font-bold text-lg text-red-600"></span> 元</p>
+                <p class="text-gray-700">維持率168%時的股價: <span id="refund-price-at-168-output" class="font-bold text-lg text-green-600"></span> 元</p>
+                <hr class="my-4 border-gray-300">
+                <p class="text-gray-700">在維持率168%時可退還張數: <span id="refundable-shares-output" class="font-bold text-lg text-green-600"></span> 張</p>
+            </div>
+
+            <button id="back-from-refund-btn" class="w-full bg-gray-300 hover:bg-gray-400 text-gray-800 font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 ease-in-out">
+                返回
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // 取得所有 UI 元素
+        const mainMenu = document.getElementById('main-menu');
+        const showMaintenanceBtn = document.getElementById('show-maintenance-btn');
+        const showRefundBtn = document.getElementById('show-refund-btn');
+
+        const maintenanceCalculator = document.getElementById('maintenance-calculator');
+        const maintenanceResults = document.getElementById('maintenance-results');
+        const calculateBtn = document.getElementById('calculate-btn');
+        const backFromMaintenanceBtn = document.getElementById('back-from-maintenance-btn');
+        
+        const refundCalculator = document.getElementById('refund-calculator');
+        const refundResults = document.getElementById('refund-results');
+        const calculateRefundBtn = document.getElementById('calculate-refund-btn');
+        const backFromRefundBtn = document.getElementById('back-from-refund-btn');
+
+        // 顯示維持率計算器
+        showMaintenanceBtn.addEventListener('click', () => {
+            mainMenu.classList.add('hidden');
+            maintenanceCalculator.classList.remove('hidden');
+        });
+
+        // 顯示可退還股票張數計算器
+        showRefundBtn.addEventListener('click', () => {
+            mainMenu.classList.add('hidden');
+            refundCalculator.classList.remove('hidden');
+        });
+
+        // 從維持率計算器返回主頁面
+        backFromMaintenanceBtn.addEventListener('click', () => {
+            maintenanceCalculator.classList.add('hidden');
+            maintenanceResults.classList.add('hidden');
+            mainMenu.classList.remove('hidden');
+        });
+        
+        // 從可退還股票張數計算器返回主頁面
+        backFromRefundBtn.addEventListener('click', () => {
+            refundCalculator.classList.add('hidden');
+            refundResults.classList.add('hidden');
+            mainMenu.classList.remove('hidden');
+        });
+
+        // 執行維持率計算
+        calculateBtn.addEventListener('click', () => {
+            const stockCode = document.getElementById('stock-code').value.trim();
+            const currentPrice = parseFloat(document.getElementById('stock-price').value);
+            const pledgedShares = parseFloat(document.getElementById('pledged-shares').value);
+            const loanAmount = parseFloat(document.getElementById('loan-amount').value);
+            const estimatedInterest = parseFloat(document.getElementById('estimated-interest').value);
+            const liquidationRatio = parseFloat(document.getElementById('liquidation-ratio').value);
+
+            // 驗證輸入
+            if (!stockCode || isNaN(currentPrice) || currentPrice <= 0 || isNaN(pledgedShares) || pledgedShares <= 0 || isNaN(loanAmount) || loanAmount <= 0 || isNaN(estimatedInterest) || estimatedInterest < 0 || isNaN(liquidationRatio) || liquidationRatio <= 0) {
+                // 使用自定義的訊息框取代 alert
+                showCustomAlert('請輸入有效的數字和股票代號！');
+                return;
+            }
+
+            const totalLoanCost = loanAmount + estimatedInterest;
+            const totalStockValue = currentPrice * pledgedShares * 1000; // 1 張 = 1000 股
+            const maintenanceRatio = (totalStockValue / totalLoanCost) * 100;
+            const liquidationPrice = (totalLoanCost * (liquidationRatio / 100)) / (pledgedShares * 1000);
+            const priceAt168 = (1.68 * totalLoanCost) / (pledgedShares * 1000);
+
+            // 顯示結果
+            document.getElementById('current-price-output').textContent = currentPrice.toFixed(2);
+            document.getElementById('total-loan-cost-output').textContent = totalLoanCost.toFixed(2);
+            document.getElementById('maintenance-ratio-output').textContent = maintenanceRatio.toFixed(2) + '%';
+            document.getElementById('liquidation-price-output').textContent = liquidationPrice.toFixed(2);
+            document.getElementById('price-at-168-output').textContent = priceAt168.toFixed(2);
+            maintenanceResults.classList.remove('hidden');
+        });
+
+        // 執行可退還股票張數計算
+        calculateRefundBtn.addEventListener('click', () => {
+            const stockCode = document.getElementById('refund-stock-code').value.trim();
+            const currentPrice = parseFloat(document.getElementById('refund-stock-price').value);
+            const pledgedShares = parseFloat(document.getElementById('refund-pledged-shares').value);
+            const currentLoanAmount = parseFloat(document.getElementById('current-loan-amount').value);
+            const refundEstimatedInterest = parseFloat(document.getElementById('refund-estimated-interest').value);
+            const desiredRepaymentAmount = parseFloat(document.getElementById('desired-repayment-amount').value);
+            const liquidationRatio = parseFloat(document.getElementById('refund-liquidation-ratio').value);
+
+            // 驗證輸入
+            if (!stockCode || isNaN(currentPrice) || currentPrice <= 0 || isNaN(pledgedShares) || pledgedShares <= 0 || isNaN(currentLoanAmount) || currentLoanAmount <= 0 || isNaN(refundEstimatedInterest) || refundEstimatedInterest < 0 || isNaN(desiredRepaymentAmount) || desiredRepaymentAmount < 0 || isNaN(liquidationRatio) || liquidationRatio <= 0) {
+                // 使用自定義的訊息框取代 alert
+                showCustomAlert('請輸入有效的數字和股票代號！');
+                return;
+            }
+
+            // 計算還款後的資訊
+            const newLoanAmount = currentLoanAmount - desiredRepaymentAmount;
+            if (newLoanAmount < 0) {
+                 // 使用自定義的訊息框取代 alert
+                 showCustomAlert('還款金額不能大於目前借款金額！');
+                 return;
+            }
+            
+            const totalCurrentLoanCost = currentLoanAmount + refundEstimatedInterest;
+            const totalStockValue = currentPrice * pledgedShares * 1000;
+            const maintenanceRatio = (totalStockValue / totalCurrentLoanCost) * 100;
+            const liquidationPrice = (totalCurrentLoanCost * (liquidationRatio / 100)) / (pledgedShares * 1000);
+
+            // 計算在維持率 168% 時可退還的股票張數
+            // 維持率 = (質押品價值 / 借款金額) * 100
+            // 168 = (剩餘質押張數 * 股價 * 1000) / 新借款金額 * 100
+            // 剩餘質押張數 = (168 * 新借款金額) / (100 * 股價 * 1000)
+            const requiredShares = (1.68 * newLoanAmount) / (currentPrice * 1000);
+            const refundableShares = pledgedShares - requiredShares;
+
+            // 計算新的維持率168%時的股價
+            const refundPriceAt168 = (1.68 * totalCurrentLoanCost) / (pledgedShares * 1000);
+
+            // 顯示結果
+            document.getElementById('refund-current-price-output').textContent = currentPrice.toFixed(2);
+            document.getElementById('refund-total-loan-cost-output').textContent = totalCurrentLoanCost.toFixed(2);
+            document.getElementById('refund-maintenance-ratio-output').textContent = maintenanceRatio.toFixed(2) + '%';
+            document.getElementById('refund-liquidation-price-output').textContent = liquidationPrice.toFixed(2);
+            document.getElementById('refund-price-at-168-output').textContent = refundPriceAt168.toFixed(2);
+            document.getElementById('refundable-shares-output').textContent = Math.max(0, Math.floor(refundableShares)); // 確保不為負值，並取整
+            refundResults.classList.remove('hidden');
+        });
+
+        // 為了避免使用 alert(), 這裡建立一個簡單的自定義訊息框
+        function showCustomAlert(message) {
+            // 檢查是否已經有訊息框存在，若有則不重複建立
+            if (document.getElementById('custom-alert-box')) {
+                return;
+            }
+
+            const alertBox = document.createElement('div');
+            alertBox.id = 'custom-alert-box';
+            alertBox.className = 'fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center';
+
+            const alertContent = document.createElement('div');
+            alertContent.className = 'bg-white p-6 rounded-lg shadow-xl w-80 text-center';
+
+            const alertMessage = document.createElement('p');
+            alertMessage.className = 'text-lg text-gray-800 mb-4';
+            alertMessage.textContent = message;
+
+            const okButton = document.createElement('button');
+            okButton.className = 'w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg';
+            okButton.textContent = '確定';
+            okButton.addEventListener('click', () => {
+                alertBox.remove();
+            });
+
+            alertContent.appendChild(alertMessage);
+            alertContent.appendChild(okButton);
+            alertBox.appendChild(alertContent);
+            document.body.appendChild(alertBox);
+        }
+    </script>
+</body>
+</html>
